@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
 class CategoryController extends Controller
@@ -15,7 +14,8 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $categories = Category::latest()->get();
+        $categories = Category::withCount('products')->latest()->get();
+
         return view('admin.categories.index', ['categories' => $categories]);
     }
 
@@ -32,20 +32,21 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255|unique:categories',
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:categories,name'],
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
         $imagePath = $request->file('image')->store('categories', 'public');
+
         Category::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'name' => $validated['name'],
+            'slug' => Category::generateUniqueSlug($validated['name']),
             'image_path' => $imagePath,
         ]);
 
         return redirect()->route('admin.categories.index')
-                        ->with('success', 'Kategori berhasil ditambahkan!');
+            ->with('success', 'Kategori berhasil ditambahkan!');
     }
 
     /**
@@ -53,7 +54,7 @@ class CategoryController extends Controller
      */
     public function show(Category $category)
     {
-        //return view('admin.categories.show', ['category' => $category]);
+        return redirect()->route('admin.categories.edit', $category);
     }
 
     /**
@@ -69,34 +70,48 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category)
     {
-        $request->validate([
-            'name' => 'required|string|max:255|unique:categories,name,' . $category->id,
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:categories,name,'.$category->id],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
         $updateData = [
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'name' => $validated['name'],
+            'slug' => Category::generateUniqueSlug($validated['name'], $category->id),
         ];
 
         if ($request->hasFile('image')) {
+            $newImagePath = $request->file('image')->store('categories', 'public');
+
             if ($category->image_path) {
                 Storage::disk('public')->delete($category->image_path);
             }
-            $updateData['image_path'] = $request->file('image')->store('categories', 'public');
+
+            $updateData['image_path'] = $newImagePath;
         }
 
         $category->update($updateData);
 
         return redirect()->route('admin.categories.index')
-                        ->with('success', 'Kategori berhasil diperbarui!');
+            ->with('success', 'Kategori berhasil diperbarui!');
     }
 
     /**
      * Remove the specified resource from storage.
+     *
+     * Kategori yang masih memiliki produk TIDAK boleh dihapus, karena produk
+     * tersebut (dan riwayat pesanannya) akan ikut terhapus oleh cascade.
      */
     public function destroy(Category $category)
     {
+        $productCount = $category->products()->count();
+
+        if ($productCount > 0) {
+            return redirect()->route('admin.categories.index')
+                ->with('error', 'Kategori "'.$category->name.'" masih memiliki '.$productCount.' produk. '
+                    .'Pindahkan atau hapus produk tersebut terlebih dahulu.');
+        }
+
         if ($category->image_path) {
             Storage::disk('public')->delete($category->image_path);
         }
@@ -104,6 +119,6 @@ class CategoryController extends Controller
         $category->delete();
 
         return redirect()->route('admin.categories.index')
-                        ->with('success', 'Kategori berhasil dihapus!');
+            ->with('success', 'Kategori berhasil dihapus!');
     }
 }

@@ -80,6 +80,12 @@
             border-radius: 5px; margin-bottom: 20px;
         }
 
+        .alert-error {
+            background: #ffe6e6; color: #8a1f1f; padding: 15px;
+            border-radius: 5px; margin-bottom: 20px;
+            border: 1px solid #f0b8b8;
+        }
+
         .header-actions {
             display: flex;
             justify-content: space-between;
@@ -121,6 +127,23 @@
             @if (session('success'))
                 <div class="alert-success">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="alert-error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert-error">
+                    <strong>Periksa kembali input Anda:</strong>
+                    <ul style="margin: 8px 0 0; padding-left: 20px;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 

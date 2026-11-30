@@ -15,11 +15,29 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Seeder demo hanya untuk environment non-production.
+        // Database production tidak boleh berisi akun contoh dengan
+        // password default yang diketahui publik.
+        if (app()->environment('production')) {
+            $this->command?->warn('DatabaseSeeder: data demo dilewati pada environment production.');
 
-        User::factory()->create([
-            'name' => 'User Test',
-            'email' => 'test@example.com',
-        ]);
+            return;
+        }
+
+        // Idempoten: jangan buat ulang bila akun demo sudah ada, dan jangan
+        // menimpa nama, password, role, atau data lain milik user tersebut.
+        $demoUser = User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'User Test',
+                'password' => 'password',
+            ]
+        );
+
+        if ($demoUser->wasRecentlyCreated) {
+            $demoUser->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        $this->call(AdminUserSeeder::class);
     }
 }

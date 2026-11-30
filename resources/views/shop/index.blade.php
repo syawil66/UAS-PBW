@@ -51,8 +51,17 @@
 
         @forelse ($categories as $category)
             <a href="{{ route('shop.category', $category->slug) }}" class="category-card">
+                @if ($category->image_path)
                     <img src="{{ asset('storage/' . $category->image_path) }}" alt="{{ $category->name }}">
+                @else
+                    <div style="aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; background: #333; color: #777;">
+                        Tanpa gambar
+                    </div>
+                @endif
                 <h3>{{ $category->name }}</h3>
+                <p style="color: #A0A0A0; margin: 0 20px 20px; font-size: 14px;">
+                    {{ $category->products_count }} produk
+                </p>
             </a>
         @empty
             <p style="text-align: center; grid-column: 1 / -1; color: #A0A0A0;">

@@ -234,19 +234,29 @@ html, body {
 
         @forelse ($topSellers as $product)
             <div class="product-card">
-                <a href="{{ route('product.show', ['id' => $product->id]) }}">
-                    <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                <a href="{{ route('product.show', $product) }}">
+                    @if ($product->image_path)
+                        <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                    @else
+                        <div style="aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; background: #333; border-radius: 10px; margin-bottom: 15px; color: #777;">
+                            Tanpa gambar
+                        </div>
+                    @endif
                 </a>
                 <h3>
-                    <a href="{{ route('product.show', ['id' => $product->id]) }}">
+                    <a href="{{ route('product.show', $product) }}">
                         {{ $product->name }}
                     </a>
                 </h3>
-                <p class="price">Rp{{ number_format($product->price, 0, ',', '.') }}</p>
+                <p class="price">Rp{{ number_format((float) $product->price, 0, ',', '.') }}</p>
                 <form action="{{ route('cart.add') }}" method="POST">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <button type="submit" class="btn-white">Add To Cart</button>
+                    @if ($product->stock > 0)
+                        <button type="submit" class="btn-white">Add To Cart</button>
+                    @else
+                        <button type="button" class="btn-white" disabled style="opacity: .5; cursor: not-allowed;">Stok Habis</button>
+                    @endif
                 </form>
             </div>
         @empty

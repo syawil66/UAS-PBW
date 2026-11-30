@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Category;
 use App\Models\Product;
-use Illuminate\Support\Str;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
@@ -16,8 +16,8 @@ class ProductController extends Controller
      */
     public function index()
     {
-        // Mengambil semua produk beserta kategori terkait
         $products = Product::with('category')->latest()->get();
+
         return view('admin.products.index', ['products' => $products]);
     }
 
@@ -26,8 +26,8 @@ class ProductController extends Controller
      */
     public function create()
     {
-        // Kita butuh daftar kategori untuk ditampilkan di dropdown
-        $categories = Category::all();
+        $categories = Category::orderBy('name')->get();
+
         return view('admin.products.create', ['categories' => $categories]);
     }
 
@@ -36,56 +36,48 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        // 1. Validasi data
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id',
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048', // Validasi gambar
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        // 2. Handle Upload Gambar (Sesuai rencana storage:link Anda)
-        $imagePath = null;
-        if ($request->hasFile('image')) {
-            // Simpan di: storage/app/public/products/
-            // 'products' adalah nama folder di dalam 'public'
-            $imagePath = $request->file('image')->store('products', 'public');
-        }
+        $imagePath = $request->file('image')->store('products', 'public');
 
-        // 3. Simpan ke Database
         Product::create([
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'category_id' => $request->category_id,
-            'image_path' => $imagePath, // Simpan path gambarnya
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
+            'category_id' => $validated['category_id'],
+            'image_path' => $imagePath,
         ]);
 
-        // 4. Redirect kembali ke halaman index
         return redirect()->route('admin.products.index')
-                        ->with('success', 'Produk berhasil ditambahkan!');
+            ->with('success', 'Produk berhasil ditambahkan!');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Product $product)
     {
-        //
+        return redirect()->route('admin.products.edit', $product);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(product $product)
+    public function edit(Product $product)
     {
-        $categories = Category::all();
+        $categories = Category::orderBy('name')->get();
+
         return view('admin.products.edit', [
             'product' => $product,
-            'categories' => $categories
+            'categories' => $categories,
         ]);
     }
 
@@ -94,54 +86,67 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
-        // 1. Validasi data (gambar tidak 'required' saat update)
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', // 'nullable'
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
-        // 2. Siapkan data untuk di-update
-        $updateData = $request->except('image'); // Ambil semua data kecuali gambar
+        $updateData = [
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'price' => $validated['price'],
+            'stock' => $validated['stock'],
+            'category_id' => $validated['category_id'],
+        ];
 
-        // 3. Handle jika ada gambar baru yang di-upload
         if ($request->hasFile('image')) {
-            // A. Hapus gambar lama (jika ada)
+            $newImagePath = $request->file('image')->store('products', 'public');
+
             if ($product->image_path) {
                 Storage::disk('public')->delete($product->image_path);
             }
 
-            // B. Simpan gambar baru
-            $imagePath = $request->file('image')->store('products', 'public');
-            $updateData['image_path'] = $imagePath; // Tambahkan path baru ke data update
+            $updateData['image_path'] = $newImagePath;
         }
 
-        // 4. Update data di database
         $product->update($updateData);
 
-        // 5. Redirect kembali ke halaman index
         return redirect()->route('admin.products.index')
-                        ->with('success', 'Produk berhasil diperbarui!');
+            ->with('success', 'Produk berhasil diperbarui!');
     }
 
     /**
      * Remove the specified resource from storage.
+     *
+     * Produk yang sudah pernah dipesan tidak dihapus agar riwayat transaksi
+     * (order_items) tetap utuh. Admin diarahkan untuk mengosongkan stok
+     * sebagai gantinya.
      */
     public function destroy(Product $product)
     {
-        // 1. Hapus gambar dari storage
-        if ($product->image_path) {
-            Storage::disk('public')->delete($product->image_path);
+        $referenced = $product->orderItems()->exists();
+
+        if ($referenced) {
+            return redirect()->route('admin.products.index')
+                ->with('error', 'Produk "'.$product->name.'" sudah pernah dipesan sehingga tidak dapat dihapus. '
+                    .'Kosongkan stoknya untuk menonaktifkannya dari toko.');
         }
 
-        // 2. Hapus produk dari database
-        $product->delete();
+        DB::transaction(function () use ($product) {
+            $imagePath = $product->image_path;
 
-        // 3. Redirect kembali
+            $product->delete();
+
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+        });
+
         return redirect()->route('admin.products.index')
-                        ->with('success', 'Produk berhasil dihapus!');
+            ->with('success', 'Produk berhasil dihapus!');
     }
 }

@@ -2,36 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Models\Category;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Models\Product;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        // 1. Ambil semua kategori dari database
-        $categories = Category::all();
-        // 2. Tampilkan view
+        $categories = Category::withCount('products')->get();
+
         return view('shop.index', ['categories' => $categories]);
     }
 
     public function showCategory(Category $category)
     {
-        // 1. Muat produk terkait kategori ini
-        $category->load('products');
+        $products = $category->products()->orderBy('name')->get();
 
-        // 2. Tampilkan view
         return view('shop.category', [
             'category' => $category,
-            'products' => $category->products
+            'products' => $products,
         ]);
     }
 
-    public function show($id)
+    public function show(Product $product)
     {
-        $product = Product::findOrFail($id);
-        return view('productDetail', ['product' => $product]);
+        $product->load('category');
+
+        $relatedProducts = Product::where('category_id', $product->category_id)
+            ->whereKeyNot($product->id)
+            ->inRandomOrder()
+            ->take(3)
+            ->get();
+
+        return view('shop.show', [
+            'product' => $product,
+            'relatedProducts' => $relatedProducts,
+        ]);
     }
 }

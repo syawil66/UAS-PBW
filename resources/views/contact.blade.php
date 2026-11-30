@@ -50,5 +50,4 @@
             <a href="https://facebook.com/" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
         </div>
     </section>
-</div>
 @endsection
