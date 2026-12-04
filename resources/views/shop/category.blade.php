@@ -35,6 +35,15 @@
         <h1>{{ $category->name }}</h1>
     </div>
 
+    <form action="{{ route('shop.index') }}" method="GET"
+        style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 35px;">
+        <input type="hidden" name="category" value="{{ $category->slug }}">
+        <input type="text" name="q" placeholder="Cari produk di kategori ini..." maxlength="100"
+            aria-label="Cari produk di kategori ini"
+            style="flex: 1 1 260px; max-width: 420px; padding: 12px 15px; border-radius: 8px; border: 1px solid #555; background: #1f1f1f; color: #E6E0D4; font-size: 15px;">
+        <button type="submit" class="btn-white">Cari</button>
+    </form>
+
     <div class="product-grid">
 
         @forelse ($products as $product)

@@ -32,6 +32,8 @@
 
             <p style="margin-top: 20px; color: #A0A0A0; font-size: 14px;">
                 Metode: {{ $order->delivery_type === 'deliver' ? 'Diantar ke alamat' : 'Ambil di toko' }}
+                <br>Pembayaran: {{ $order->paymentMethodLabel() }}
+                <br>Status: {{ $order->statusLabel() }}
                 @if ($order->customer_address)
                     <br>{{ $order->customer_address }}
                 @endif

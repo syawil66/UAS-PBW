@@ -202,8 +202,10 @@
                 @auth
                     <span style="font-weight: 500; font-size: 18px;">Hi, {{ Auth::user()->name }}</span>
 
+                    <a href="{{ route('orders.index') }}" style="font-weight: 500; font-size: 18px;">Pesanan Saya</a>
+
                     @if (Auth::user()->is_admin)
-                        <a href="{{ route('admin.products.index') }}" style="font-weight: bold; color: #ffc107; text-decoration: none;">Admin Panel</a>
+                        <a href="{{ route('admin.dashboard') }}" style="font-weight: bold; color: #ffc107; text-decoration: none;">Admin Panel</a>
                     @endif
 
                     <form method="POST" action="{{ route('logout') }}" style="margin: 0;">

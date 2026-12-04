@@ -4,14 +4,45 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index()
+    /**
+     * Katalog produk dengan pencarian nama dan filter kategori.
+     */
+    public function index(Request $request)
     {
-        $categories = Category::withCount('products')->get();
+        $searchQuery = $request->query('q');
+        $search = is_string($searchQuery) ? mb_substr(trim($searchQuery), 0, 100) : '';
 
-        return view('shop.index', ['categories' => $categories]);
+        $categoryQuery = $request->query('category');
+        $categorySlug = is_string($categoryQuery) ? trim($categoryQuery) : '';
+
+        $categories = Category::withCount('products')->orderBy('name')->get();
+
+        $selectedCategory = $categorySlug !== ''
+            ? $categories->firstWhere('slug', $categorySlug)
+            : null;
+
+        $products = Product::query()
+            ->with('category')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('name', 'like', '%'.$search.'%');
+            })
+            ->when($selectedCategory, function ($query) use ($selectedCategory) {
+                $query->where('category_id', $selectedCategory->id);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('shop.index', [
+            'categories' => $categories,
+            'products' => $products,
+            'search' => $search,
+            'categorySlug' => $selectedCategory?->slug ?? '',
+            'selectedCategory' => $selectedCategory,
+        ]);
     }
 
     public function showCategory(Category $category)
