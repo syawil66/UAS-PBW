@@ -9,6 +9,11 @@
     </h1>
 
     @forelse ($orders as $order)
+        @php
+            $orderBadge = $order->statusBadge();
+            $paymentBadge = $order->paymentStatusBadge();
+        @endphp
+
         <div style="background: #2a2a2a; border: 1px solid #444; border-radius: 15px; padding: 25px; margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center;">
                 <div>
@@ -18,6 +23,7 @@
                     <p style="color: #A0A0A0; font-size: 14px;">
                         {{ $order->created_at->format('d M Y H:i') }}
                         &middot; {{ $order->items_count }} item
+                        &middot; {{ $order->paymentMethodLabel() }}
                     </p>
                 </div>
 
@@ -25,16 +31,21 @@
                     <p style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">
                         Rp{{ number_format((float) $order->total_price, 0, ',', '.') }}
                     </p>
-                    <span style="display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
-                        background: {{ $order->status === 'pending' ? '#ffc107' : ($order->status === 'processing' ? '#17a2b8' : ($order->status === 'completed' ? '#28a745' : ($order->status === 'cancelled' ? '#dc3545' : '#6c757d'))) }};
-                        color: {{ $order->status === 'pending' ? '#1A1A1A' : '#fff' }};">
-                        {{ $order->statusLabel() }}
-                    </span>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                        <span style="display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
+                            background: {{ $orderBadge['background'] }}; color: {{ $orderBadge['color'] }};">
+                            {{ $order->statusLabel() }}
+                        </span>
+                        <span style="display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
+                            background: {{ $paymentBadge['background'] }}; color: {{ $paymentBadge['color'] }};">
+                            {{ $order->paymentStatusLabel() }}
+                        </span>
+                    </div>
                 </div>
             </div>
 
             <a href="{{ route('orders.show', $order) }}" class="btn-white" style="margin-top: 20px; display: inline-block;">
-                Lihat Detail
+                Lihat Detail &amp; Bukti Transaksi
             </a>
         </div>
     @empty

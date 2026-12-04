@@ -50,6 +50,12 @@ DB_PASSWORD=<password-kuat>
 SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true   # wajib bila memakai HTTPS
 LOG_LEVEL=error
+
+# Rekening toko untuk transfer bank manual (ganti placeholder)
+BANK_NAME="Bank Contoh (Placeholder)"
+BANK_ACCOUNT_HOLDER="Bake&Bite (Placeholder)"
+BANK_ACCOUNT_NUMBER="0000000000"
+PAYMENT_PROOF_DISK=local
 ```
 
 > **Jangan pernah** meng-commit file `.env`. File tersebut sudah masuk `.gitignore`.
@@ -95,6 +101,11 @@ chmod -R 775 storage bootstrap/cache
 ```
 
 Direktori lain sebaiknya read-only untuk web server.
+
+Bukti transfer pelanggan disimpan di `storage/app/private/payment-proofs` dan
+**tidak** boleh di-symlink ke `public/`. Pastikan direktori tersebut ikut masuk
+proses backup bersama database. Jangan menghapusnya saat deployment agar bukti
+pembayaran lama tetap dapat diaudit.
 
 ---
 
@@ -160,7 +171,7 @@ Hak akses admin tidak dapat diberikan lewat form registrasi publik: kolom
 
 ```bash
 php artisan migrate:status     # semua migrasi "Ran"
-php artisan route:list         # 34 route terdaftar
+php artisan route:list         # 44 route terdaftar
 php artisan about              # environment & cache terdeteksi benar
 curl -I https://domain-anda.com/up   # health check 200
 ```

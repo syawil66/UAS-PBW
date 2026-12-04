@@ -28,8 +28,10 @@ class SmokeTest extends TestCase
         $names = ['home', 'about', 'contact', 'shop.index', 'shop.category', 'product.show',
             'login', 'register', 'logout', 'cart.index', 'cart.add', 'cart.update',
             'cart.remove', 'checkout.store', 'checkout.success',
-            'orders.index', 'orders.show',
+            'orders.index', 'orders.show', 'orders.payment-proof.upload', 'orders.payment-proof.show',
             'admin.dashboard', 'admin.orders.index', 'admin.orders.show', 'admin.orders.update',
+            'admin.orders.payment-proof', 'admin.orders.payment.confirm', 'admin.orders.payment.reject',
+            'admin.orders.payment.cod-paid',
             'admin.products.index', 'admin.categories.index'];
 
         foreach ($names as $name) {
@@ -47,6 +49,7 @@ class SmokeTest extends TestCase
             'home', 'about', 'contact', 'cart', 'checkout-success',
             'shop.index', 'shop.category', 'shop.show',
             'orders.index', 'orders.show',
+            'partials.payment-instructions',
             'auth.login', 'auth.register',
             'admin.dashboard', 'admin.orders.index', 'admin.orders.show',
             'admin.products.index', 'admin.products.create', 'admin.products.edit',

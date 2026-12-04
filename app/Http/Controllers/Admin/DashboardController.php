@@ -15,6 +15,9 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'totalOrders' => Order::count(),
             'pendingOrders' => Order::where('status', 'pending')->count(),
+            'pendingVerifications' => Order::where('payment_status', 'pending_verification')
+                ->where('status', '!=', 'cancelled')
+                ->count(),
         ]);
     }
 }

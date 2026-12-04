@@ -102,6 +102,9 @@ class CheckoutController extends Controller
                     'payment_method' => $validated['payment_method'] ?? 'cod',
                     'total_price' => $totalPrice,
                     'status' => 'pending',
+                    // payment_status tidak diisi dari input pelanggan. Default
+                    // model/database selalu "unpaid"; hanya admin yang boleh
+                    // mengubahnya setelah verifikasi.
                 ]);
 
                 foreach ($orderItems as $item) {

@@ -81,6 +81,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/payment-proof', [OrderController::class, 'uploadPaymentProof'])
+        ->name('orders.payment-proof.upload');
+    Route::get('/orders/{order}/payment-proof', [OrderController::class, 'showPaymentProof'])
+        ->name('orders.payment-proof.show');
 });
 
 /*
@@ -94,6 +98,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'update']);
+    Route::get('orders/{order}/payment-proof', [AdminOrderController::class, 'showPaymentProof'])
+        ->name('orders.payment-proof');
+    Route::patch('orders/{order}/payment/confirm', [AdminOrderController::class, 'confirmPayment'])
+        ->name('orders.payment.confirm');
+    Route::patch('orders/{order}/payment/reject', [AdminOrderController::class, 'rejectPayment'])
+        ->name('orders.payment.reject');
+    Route::patch('orders/{order}/payment/cod-paid', [AdminOrderController::class, 'markCodAsPaid'])
+        ->name('orders.payment.cod-paid');
     Route::resource('products', AdminProductController::class);
     Route::resource('categories', AdminCategoryController::class);
 });

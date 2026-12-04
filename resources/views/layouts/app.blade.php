@@ -178,7 +178,7 @@
 </head>
 <body>
 
-    <header>
+    <header class="no-print">
         <div class="container navbar">
             <div class="logo">
                 <a href="{{ route('home') }}">Bake&Bite</a>
@@ -231,7 +231,7 @@
 
     <main>
         @if (session('success'))
-            <div class="container" style="margin-top: 25px;">
+            <div class="container no-print" style="margin-top: 25px;">
                 <div style="background: #1f3a26; border: 1px solid #3a7a4a; color: #c6f3d0; padding: 15px; border-radius: 8px;">
                     {{ session('success') }}
                 </div>
@@ -239,7 +239,7 @@
         @endif
 
         @if (session('error'))
-            <div class="container" style="margin-top: 25px;">
+            <div class="container no-print" style="margin-top: 25px;">
                 <div style="background: #3a1f1f; border: 1px solid #7a3a3a; color: #f3c6c6; padding: 15px; border-radius: 8px;">
                     {{ session('error') }}
                 </div>
@@ -249,7 +249,7 @@
         @yield('content')
     </main>
 
-    <footer class="footer">
+    <footer class="footer no-print">
         <div class="container">
             <div class="footer-col">
                 <h4>Bake&Bite</h4>

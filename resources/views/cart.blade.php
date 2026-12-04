@@ -287,7 +287,9 @@
             </div>
 
             <p style="color: #888; font-size: 13px; margin-bottom: 10px;">
-                Transfer bank dikonfirmasi oleh admin setelah pesanan diterima.
+                <strong>COD:</strong> bayar tunai saat pesanan diterima atau diambil. Status awal pembayaran adalah belum dibayar.
+                <br><strong>Transfer Bank:</strong> setelah checkout, transfer ke rekening toko lalu unggah bukti transfer
+                pada halaman detail pesanan. Admin akan memverifikasi pembayaran.
             </p>
 
             <button type="submit" class="checkout-btn" {{ $cartItems->isEmpty() ? 'disabled' : '' }}>Checkout</button>

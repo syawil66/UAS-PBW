@@ -79,6 +79,96 @@ class CheckoutPaymentTest extends TestCase
         $this->assertDatabaseCount('order_items', 0);
     }
 
+    public function test_cod_checkout_creates_order_with_unpaid_payment_status(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['stock' => 5, 'price' => 20000]);
+
+        $this->prepareCartSession($user, $product);
+
+        $this->post('/checkout', $this->prepareCheckout([
+            'payment_method' => 'cod',
+        ]))->assertRedirect(route('checkout.success'));
+
+        $order = Order::sole();
+        $this->assertSame('cod', $order->payment_method);
+        $this->assertSame('unpaid', $order->payment_status);
+        $this->assertSame('pending', $order->status);
+    }
+
+    public function test_bank_transfer_checkout_creates_order_with_unpaid_payment_status(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['stock' => 5, 'price' => 20000]);
+
+        $this->prepareCartSession($user, $product);
+
+        $this->post('/checkout', $this->prepareCheckout([
+            'payment_method' => 'bank_transfer',
+        ]))->assertRedirect(route('checkout.success'));
+
+        $order = Order::sole();
+        $this->assertSame('bank_transfer', $order->payment_method);
+        $this->assertSame('unpaid', $order->payment_status);
+        $this->assertNull($order->payment_proof_path);
+    }
+
+    public function test_success_page_displays_bank_transfer_instructions(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['stock' => 5, 'name' => 'Roti Manis']);
+        $order = Order::factory()->create([
+            'user_id' => $user->id,
+            'payment_method' => 'bank_transfer',
+            'payment_status' => 'unpaid',
+            'status' => 'pending',
+            'total_price' => 20000,
+        ]);
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price' => 20000,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['last_order_id' => $order->id])
+            ->get('/checkout/success')
+            ->assertOk()
+            ->assertSee('Instruksi Transfer Bank')
+            ->assertSee(config('payment.bank.name'))
+            ->assertSee(config('payment.bank.account_holder'))
+            ->assertSee(config('payment.bank.account_number'))
+            ->assertSee('Rp20.000')
+            ->assertSee('Unggah Bukti');
+    }
+
+    public function test_success_page_displays_cod_payment_explanation(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['stock' => 5, 'name' => 'Roti Manis']);
+        $order = Order::factory()->create([
+            'user_id' => $user->id,
+            'payment_method' => 'cod',
+            'payment_status' => 'unpaid',
+            'status' => 'pending',
+            'total_price' => 20000,
+        ]);
+        OrderItem::factory()->create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price' => 20000,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['last_order_id' => $order->id])
+            ->get('/checkout/success')
+            ->assertOk()
+            ->assertSee('Pembayaran COD')
+            ->assertSee('Bayar tunai saat pesanan diterima');
+    }
+
     public function test_success_page_displays_payment_method_and_status(): void
     {
         $user = User::factory()->create();
