@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('content')
 
@@ -150,17 +150,35 @@
         <div class="cart-items-section">
             <h1>Shopping Cart</h1>
 
-            @forelse ($cartItems as $id => $item)
+            @forelse ($cartItems as $item)
+                @php($product = $item['product'])
                 <div class="cart-item">
-                    <img src="{{ asset('storage/' . $item['image_path']) }}" alt="{{ $item['name'] }}">
+                    @if ($product->image_path)
+                        <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                    @else
+                        <div style="width: 100px; height: 100px; background: #ddd; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #777; font-size: 12px; text-align: center;">
+                            Tanpa<br>gambar
+                        </div>
+                    @endif
                     <div class="cart-item-info">
-                        <h3>{{ $item['name'] }}</h3>
+                        <h3>
+                            <a href="{{ route('product.show', $product) }}">{{ $product->name }}</a>
+                        </h3>
+                        <p style="color: #777; font-size: 14px; margin: 5px 0;">
+                            Rp{{ number_format((float) $product->price, 0, ',', '.') }} / item
+                            &middot; stok: {{ $product->stock }}
+                        </p>
                         <div class="quantity-selector">
                             <form action="{{ route('cart.update') }}" method="POST" style="display: inline;">
                                 @csrf
-                                <input type="hidden" name="product_id" value="{{ $id }}">
+                                <input type="hidden" name="product_id" value="{{ $product->id }}">
                                 <input type="hidden" name="quantity" value="{{ $item['quantity'] - 1 }}">
-                                <button type="submit" class="quantity-btn" {{ $item['quantity'] <= 1 ? 'disabled' : '' }}>-</button>
+                                <button
+                                    type="submit"
+                                    class="quantity-btn"
+                                    aria-label="Kurangi jumlah"
+                                    {{ $item['quantity'] <= 1 ? 'disabled' : '' }}
+                                >-</button>
                             </form>
 
                             <span style="padding: 0 8px; font-weight: bold; min-width: 20px; text-align: center;">
@@ -169,19 +187,24 @@
 
                             <form action="{{ route('cart.update') }}" method="POST" style="display: inline;">
                                 @csrf
-                                <input type="hidden" name="product_id" value="{{ $id }}">
+                                <input type="hidden" name="product_id" value="{{ $product->id }}">
                                 <input type="hidden" name="quantity" value="{{ $item['quantity'] + 1 }}">
-                                <button type="submit" class="quantity-btn">+</button>
+                                <button
+                                    type="submit"
+                                    class="quantity-btn"
+                                    aria-label="Tambah jumlah"
+                                    {{ $item['quantity'] >= $product->stock ? 'disabled' : '' }}
+                                >+</button>
                             </form>
                         </div>
 
                         <form action="{{ route('cart.remove') }}" method="POST">
                             @csrf
-                            <input type="hidden" name="product_id" value="{{ $id }}">
+                            <input type="hidden" name="product_id" value="{{ $product->id }}">
                             <button type="submit" class="remove-btn">Remove</button>
                         </form>
                     </div>
-                    <span class="price">Rp{{ number_format($item['price'] * $item['quantity'], 0, ',', '.') }}</span>
+                    <span class="price">Rp{{ number_format($item['line_total'], 0, ',', '.') }}</span>
                 </div>
             @empty
                 <p>Keranjang belanja Anda masih kosong.</p>
@@ -196,7 +219,9 @@
 
 
         <form class="checkout-section" action="{{ route('checkout.store') }}" method="POST">
-            @csrf <h2>Checkout</h2>
+            @csrf
+            <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+            <h2>Checkout</h2>
 
             <h3>Delivery</h3>
             <p>Select how you would like to receive your order:</p>
@@ -231,7 +256,12 @@
                 </div>
             </div>
 
-            <button type="submit" class="checkout-btn">Checkout</button>
+            <button type="submit" class="checkout-btn" {{ $cartItems->isEmpty() ? 'disabled' : '' }}>Checkout</button>
+            @if ($cartItems->isEmpty())
+                <p style="color: #888; font-size: 14px; margin-top: 10px; text-align: center;">
+                    Tambahkan produk ke keranjang untuk melanjutkan checkout.
+                </p>
+            @endif
 
         </form>
     </div>
@@ -262,3 +292,4 @@
         });
 </script>
 @endsection
+

@@ -22,11 +22,15 @@
             @forelse ($products as $product)
                 <tr>
                     <td>
-                        <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                        @if ($product->image_path)
+                            <img src="{{ asset('storage/' . $product->image_path) }}" alt="{{ $product->name }}">
+                        @else
+                            <span style="color: #999;">Tanpa gambar</span>
+                        @endif
                     </td>
                     <td>{{ $product->name }}</td>
                     <td>{{ $product->category->name ?? 'N/A' }}</td>
-                    <td>Rp{{ number_format($product->price, 0, ',', '.') }}</td>
+                    <td>Rp{{ number_format((float) $product->price, 0, ',', '.') }}</td>
                     <td>{{ $product->stock }}</td>
                     <td>
                         <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-edit">Edit</a>

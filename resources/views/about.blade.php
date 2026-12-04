@@ -6,7 +6,7 @@
     .hero-boulangerie {
 
         text-align: center;
-        background-image: url("{{ asset('Pictures/p.jpg') }}");
+        background-image: url("{{ asset('images/p.jpg') }}");
 
     }
 
@@ -47,7 +47,7 @@
         left: 0;
         width: 100%;
         height: 180px;
-        background-image: url("{{ asset('images/baking_goods_bar.png') }}");
+        background-image: url("{{ asset('images/ourshop.jpeg') }}");
         background-size: cover;
         background-position: bottom center;
         background-repeat: no-repeat;

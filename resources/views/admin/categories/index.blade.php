@@ -21,6 +21,7 @@
                 <th>Gambar</th>
                 <th>Nama Kategori</th>
                 <th>Slug (untuk URL)</th>
+                <th>Jumlah Produk</th>
                 <th>Aksi</th>
             </tr>
         </thead>
@@ -29,10 +30,15 @@
                 <tr>
                     <td>{{ $category->id }}</td>
                     <td>
-                        <img src="{{ asset('storage/' . $category->image_path) }}" alt="{{ $category->name }}">
+                        @if ($category->image_path)
+                            <img src="{{ asset('storage/' . $category->image_path) }}" alt="{{ $category->name }}">
+                        @else
+                            <span style="color: #999;">Tanpa gambar</span>
+                        @endif
                     </td>
                     <td>{{ $category->name }}</td>
                     <td>{{ $category->slug }}</td>
+                    <td>{{ $category->products_count }}</td>
                     <td>
                         <a href="{{ route('admin.categories.edit', $category->id) }}" class="btn btn-edit">
                             Edit
@@ -41,7 +47,7 @@
                         <form action="{{ route('admin.categories.destroy', $category->id) }}" method="POST" style="display: inline-block;">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-delete" onclick="return confirm('Yakin ingin menghapus kategori ini? \n(Produk di dalamnya TIDAK akan terhapus)')">
+                            <button type="submit" class="btn btn-delete" onclick="return confirm('Yakin ingin menghapus kategori ini?\nKategori yang masih memiliki produk tidak dapat dihapus.')">
                                 Hapus
                             </button>
                         </form>
@@ -49,7 +55,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5">Belum ada kategori.</td>
+                    <td colspan="6">Belum ada kategori.</td>
                 </tr>
             @endforelse
         </tbody>

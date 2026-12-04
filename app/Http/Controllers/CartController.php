@@ -3,27 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\Cart;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class CartController extends Controller
 {
+    public function __construct(private readonly Cart $cart) {}
+
     /**
      * Menampilkan halaman keranjang belanja.
      */
     public function index()
     {
-        // Ambil data keranjang dari session
-        $cartItems = session()->get('cart', []);
+        // Buang produk yang sudah dihapus / turunkan jumlah yang melebihi stok.
+        $notices = $this->cart->reconcileWithStock();
 
-        // Hitung total harga
-        $total = 0;
-        foreach ($cartItems as $item) {
-            $total += $item['price'] * $item['quantity'];
+        if ($notices !== []) {
+            session()->flash('error', implode(' ', array_unique($notices)));
         }
 
         return view('cart', [
-            'cartItems' => $cartItems,
-            'total' => $total
+            'cartItems' => $this->cart->items(),
+            'total' => $this->cart->subtotal(),
+            'checkoutToken' => $this->checkoutToken(),
         ]);
     }
 
@@ -32,35 +35,20 @@ class CartController extends Controller
      */
     public function add(Request $request)
     {
-        // 1. Validasi request (pastikan product_id ada)
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:'.Cart::MAX_QUANTITY_PER_PRODUCT],
         ]);
 
-        $productId = $request->product_id;
-        $product = Product::findOrFail($productId);
+        $product = Product::findOrFail($validated['product_id']);
+        $quantity = (int) ($validated['quantity'] ?? 1);
 
-        // 2. Ambil keranjang yang ada dari session, atau buat array kosong
-        $cart = session()->get('cart', []);
+        $error = $this->cart->add($product, $quantity);
 
-        // 3. Cek apakah produk sudah ada di keranjang
-        if(isset($cart[$productId])) {
-            // Jika sudah ada, tambahkan quantity-nya
-            $cart[$productId]['quantity']++;
-        } else {
-            // Jika belum ada, tambahkan sebagai item baru
-            $cart[$productId] = [
-                "name" => $product->name,
-                "quantity" => 1,
-                "price" => $product->price,
-                "image_path" => $product->image_path,
-            ];
+        if ($error !== null) {
+            return redirect()->back()->with('error', $error);
         }
 
-        // 4. Simpan kembali array $cart ke dalam session
-        session()->put('cart', $cart);
-
-        // 5. Redirect kembali ke halaman sebelumnya dengan pesan sukses
         return redirect()->back()->with('success', 'Produk berhasil ditambahkan ke keranjang!');
     }
 
@@ -69,22 +57,25 @@ class CartController extends Controller
      */
     public function update(Request $request)
     {
-        // Validasi
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|integer|min:1',
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QUANTITY_PER_PRODUCT],
         ]);
 
-        $cart = session()->get('cart', []);
+        $product = Product::findOrFail($validated['product_id']);
+        $quantity = (int) $validated['quantity'];
 
-        // Cek jika produk ada di keranjang dan update kuantitasnya
-        if(isset($cart[$request->product_id])) {
-            $cart[$request->product_id]['quantity'] = $request->quantity;
-            session()->put('cart', $cart);
+        $error = $this->cart->update($product, $quantity);
+
+        if ($error !== null) {
+            return redirect()->route('cart.index')->with('error', $error);
         }
 
-        // Redirect kembali ke halaman keranjang
-        return redirect()->route('cart.index')->with('success', 'Kuantitas berhasil diupdate!');
+        $message = $quantity <= 0
+            ? 'Produk berhasil dihapus dari keranjang!'
+            : 'Kuantitas berhasil diupdate!';
+
+        return redirect()->route('cart.index')->with('success', $message);
     }
 
     /**
@@ -92,19 +83,27 @@ class CartController extends Controller
      */
     public function remove(Request $request)
     {
-        // Validasi
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer'],
         ]);
 
-        $cart = session()->get('cart', []);
-
-        // Cek jika produk ada di keranjang dan hapus
-        if(isset($cart[$request->product_id])) {
-            unset($cart[$request->product_id]); // Hapus item dari array
-            session()->put('cart', $cart); // Simpan kembali array baru ke session
-        }
+        $this->cart->remove((int) $validated['product_id']);
 
         return redirect()->route('cart.index')->with('success', 'Produk berhasil dihapus!');
+    }
+
+    /**
+     * Token sekali pakai untuk mencegah checkout ganda karena submit berulang.
+     */
+    private function checkoutToken(): string
+    {
+        $token = session('checkout_token');
+
+        if (! is_string($token) || $token === '') {
+            $token = Str::random(40);
+            session(['checkout_token' => $token]);
+        }
+
+        return $token;
     }
 }
