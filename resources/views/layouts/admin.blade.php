@@ -105,6 +105,18 @@
             <nav class="admin-sidebar-nav">
                 <ul>
                     <li>
+                        <a href="{{ route('admin.dashboard') }}"
+                            class="{{ Request::is('admin', 'admin/dashboard') ? 'active' : '' }}">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('admin.orders.index') }}"
+                            class="{{ Request::is('admin/orders*') ? 'active' : '' }}">
+                            Pesanan
+                        </a>
+                    </li>
+                    <li>
                         <a href="{{ route('admin.products.index') }}"
                             class="{{ Request::is('admin/products*') ? 'active' : '' }}">
                             Kelola Produk

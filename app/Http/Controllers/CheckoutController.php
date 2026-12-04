@@ -26,6 +26,9 @@ class CheckoutController extends Controller
             'customer_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]+$/'],
             'delivery_type' => ['required', 'string', 'in:deliver,pickup'],
             'customer_address' => ['nullable', 'required_if:delivery_type,deliver', 'string', 'max:500'],
+            // Default "cod" menjaga kompatibilitas permintaan lama; form selalu
+            // mengirim salah satu nilai yang diizinkan.
+            'payment_method' => ['nullable', 'string', 'in:cod,bank_transfer'],
             'checkout_token' => ['required', 'string'],
         ]);
 
@@ -96,8 +99,12 @@ class CheckoutController extends Controller
                     'customer_phone' => $validated['customer_phone'],
                     'customer_address' => $validated['customer_address'] ?? null,
                     'delivery_type' => $validated['delivery_type'],
+                    'payment_method' => $validated['payment_method'] ?? 'cod',
                     'total_price' => $totalPrice,
                     'status' => 'pending',
+                    // payment_status tidak diisi dari input pelanggan. Default
+                    // model/database selalu "unpaid"; hanya admin yang boleh
+                    // mengubahnya setelah verifikasi.
                 ]);
 
                 foreach ($orderItems as $item) {

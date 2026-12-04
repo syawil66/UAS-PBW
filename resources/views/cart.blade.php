@@ -126,6 +126,22 @@
         color: #333;
     }
 
+    .payment-options { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+    .payment-choice {
+        flex: 1 1 180px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px;
+        border: 2px solid #ccc;
+        border-radius: 12px;
+        background-color: #fff;
+        cursor: pointer;
+        font-weight: bold;
+        color: #555;
+    }
+    .payment-choice input { width: auto; margin: 0; }
+
 </style>
 
 <div class="container cart-page-container">
@@ -255,6 +271,26 @@
                     <input type="text" id="address" name="customer_address" placeholder="Enter your address">
                 </div>
             </div>
+
+            <h3 style="margin-top: 25px;">Pembayaran</h3>
+            <p>Pilih metode pembayaran:</p>
+
+            <div class="payment-options">
+                <label class="payment-choice">
+                    <input type="radio" name="payment_method" value="cod" {{ old('payment_method', 'cod') === 'cod' ? 'checked' : '' }}>
+                    Bayar di Tempat (COD)
+                </label>
+                <label class="payment-choice">
+                    <input type="radio" name="payment_method" value="bank_transfer" {{ old('payment_method') === 'bank_transfer' ? 'checked' : '' }}>
+                    Transfer Bank
+                </label>
+            </div>
+
+            <p style="color: #888; font-size: 13px; margin-bottom: 10px;">
+                <strong>COD:</strong> bayar tunai saat pesanan diterima atau diambil. Status awal pembayaran adalah belum dibayar.
+                <br><strong>Transfer Bank:</strong> setelah checkout, transfer ke rekening toko lalu unggah bukti transfer
+                pada halaman detail pesanan. Admin akan memverifikasi pembayaran.
+            </p>
 
             <button type="submit" class="checkout-btn" {{ $cartItems->isEmpty() ? 'disabled' : '' }}>Checkout</button>
             @if ($cartItems->isEmpty())

@@ -19,6 +19,8 @@ class OrderFactory extends Factory
             'customer_phone' => '08'.fake()->numerify('##########'),
             'customer_address' => fake()->address(),
             'delivery_type' => 'deliver',
+            'payment_method' => 'cod',
+            'payment_status' => 'unpaid',
             'total_price' => 0,
             'status' => 'pending',
         ];
